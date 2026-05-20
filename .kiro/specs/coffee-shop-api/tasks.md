@@ -1,0 +1,280 @@
+# Implementation Plan: Coffee Shop Order Management API
+
+## Overview
+
+Build a production-ready RESTful coffee shop order management API using FastAPI (Python). The implementation follows a layered architecture with dependency injection, in-memory storage, JWT authentication, and external service integrations. Tasks are ordered to build incrementally: scaffolding → domain → infrastructure → services → routes → error handling → tests → documentation.
+
+## Tasks
+
+- [x] 1. Set up project scaffolding and configuration
+  - [x] 1.1 Create `pyproject.toml` with project metadata and dependencies
+    - Include: fastapi, uvicorn, python-jose[cryptography], pydantic, httpx
+    - Include dev dependencies: pytest, pytest-asyncio, hypothesis, httpx, respx, coverage
+    - Configure pytest settings and coverage options
+    - _Requirements: N/A (infrastructure)_
+  - [x] 1.2 Create project directory structure
+    - Create all directories: `app/`, `app/api/`, `app/api/routes/`, `app/models/`, `app/services/`, `app/infrastructure/`, `app/catalog/`, `tests/`, `tests/unit/`, `tests/integration/`, `tests/property/`
+    - Create all `__init__.py` files
+    - _Requirements: N/A (infrastructure)_
+  - [x] 1.3 Create `app/config.py` with application settings
+    - Define Settings class using Pydantic BaseSettings
+    - Include JWT secret key, algorithm, external service URLs, timeout settings
+    - Support environment variable overrides
+    - _Requirements: N/A (infrastructure)_
+  - [x] 1.4 Create `app/main.py` with FastAPI application factory
+    - Initialize FastAPI app with title, description, version
+    - Register routers (menu, orders, health)
+    - Register global exception handlers
+    - _Requirements: N/A (infrastructure)_
+
+- [x] 2. Implement domain models and catalog data
+  - [x] 2.1 Create `app/models/domain.py` with core domain models
+    - Define Role enum (customer, manager)
+    - Define OrderStatus enum (waiting, preparation, ready, delivered)
+    - Define STATUS_TRANSITIONS mapping
+    - Define Variation, Product, OrderItem, Order models using Pydantic with Decimal for prices
+    - _Requirements: 5.1, 5.2, 6.1_
+  - [x] 2.2 Create `app/models/requests.py` with request body schemas
+    - Define OrderItemRequest with product and variation fields (min_length=1)
+    - Define CreateOrderRequest with items list (min_length=1)
+    - _Requirements: 7.1, 7.2, 7.3_
+  - [x] 2.3 Create `app/models/responses.py` with response body schemas
+    - Define VariationResponse, MenuProductResponse, OrderItemResponse, OrderResponse, ErrorResponse
+    - Serialize Decimal to float for JSON compatibility
+    - _Requirements: 2.1, 3.6, 4.1, 8.1_
+  - [x] 2.4 Create `app/catalog/data.py` with static product catalog
+    - Define CATALOG list with all 5 products and their variations matching Requirement 2.5
+    - Use Decimal for all price values
+    - _Requirements: 2.5_
+
+- [x] 3. Implement infrastructure layer
+  - [x] 3.1 Create `app/infrastructure/auth.py` with JWT validation
+    - Implement AuthService class with decode_token method using python-jose
+    - Extract role from JWT payload
+    - Implement require_role dependency factory for FastAPI
+    - Raise AuthenticationError for invalid/missing tokens (401)
+    - Raise AuthorizationError for insufficient permissions (403)
+    - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5_
+  - [x] 3.2 Create `app/infrastructure/store.py` with in-memory order storage
+    - Implement OrderStore class with dict-based storage
+    - Provide save, get_by_id methods
+    - Raise NotFoundError for missing orders
+    - _Requirements: 3.4, 4.1, 4.7_
+  - [x] 3.3 Create `app/infrastructure/payment_client.py` with payment integration
+    - Implement PaymentClient using httpx async client
+    - POST to https://challenge.trio.dev/api/v1/payment with {"value": amount}
+    - Print full response to terminal
+    - Handle timeouts and HTTP errors
+    - _Requirements: 3.2, 3.3, 3.5_
+  - [x] 3.4 Create `app/infrastructure/notification_client.py` with notification integration
+    - Implement NotificationClient using httpx async client
+    - POST to https://challenge.trio.dev/api/v1/notification with {"status": status}
+    - Print full response to terminal
+    - Handle failures gracefully (log and continue, don't fail the request)
+    - _Requirements: 5.4, 5.5_
+
+- [x] 4. Implement service layer
+  - [x] 4.1 Create `app/services/pricing_service.py` with price calculation logic
+    - Implement calculate_item_price(product_name, variation_name) → Decimal
+    - Implement calculate_order_total(items) → Decimal
+    - Raise CatalogError for invalid product/variation references
+    - Use Decimal arithmetic throughout
+    - _Requirements: 6.1, 6.2, 6.4, 3.7_
+  - [x] 4.2 Create `app/services/menu_service.py` with menu retrieval logic
+    - Implement get_menu() returning full catalog as response models
+    - _Requirements: 2.1, 2.2, 2.3, 2.4_
+  - [x] 4.3 Create `app/services/order_service.py` with order lifecycle logic
+    - Implement create_order: validate items → calculate price → process payment → persist order
+    - Implement get_order: retrieve by ID, raise NotFoundError if missing
+    - Implement advance_status: validate transition → update status → send notification
+    - Handle payment failure (don't create order)
+    - Handle notification failure (log but still succeed)
+    - _Requirements: 3.1, 3.4, 3.5, 3.6, 4.1, 5.1, 5.2, 5.8_
+
+- [x] 5. Implement API routes
+  - [x] 5.1 Create `app/api/dependencies.py` with shared FastAPI dependencies
+    - Wire up AuthService, OrderStore, PricingService, MenuService, OrderService
+    - Create dependency functions for service injection
+    - _Requirements: 1.5_
+  - [x] 5.2 Create `app/api/routes/health.py` with health check endpoint
+    - GET /health — public endpoint, returns {"status": "ok"}
+    - _Requirements: N/A (operational)_
+  - [x] 5.3 Create `app/api/routes/menu.py` with menu endpoint
+    - GET /menu — requires valid JWT (any role)
+    - Return full catalog with products, base prices, variations, and price changes
+    - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5_
+  - [x] 5.4 Create `app/api/routes/orders.py` with order endpoints
+    - POST /orders — requires valid JWT (any role), creates order
+    - GET /orders/{id} — requires valid JWT (any role), retrieves order
+    - PATCH /orders/{id}/status — requires valid JWT with Manager role, advances status
+    - Validate UUID format for order ID path parameter
+    - _Requirements: 3.1, 3.6, 4.1, 5.1, 5.6, 7.4_
+
+- [x] 6. Implement error handling
+  - [x] 6.1 Create `app/errors.py` with custom exception hierarchy
+    - Define AppError base class with status_code and message
+    - Define NotFoundError (404), ValidationError (400), CatalogError (400), InvalidTransitionError (400), AuthenticationError (401), AuthorizationError (403), PaymentError (502)
+    - _Requirements: 8.1, 8.2_
+  - [x] 6.2 Register global exception handlers in `app/main.py`
+    - Handle AppError → return {"error": message} with appropriate status code
+    - Handle RequestValidationError → return {"error": descriptive_message} with 400
+    - Handle unhandled Exception → return {"error": "Internal server error"} with 500, log details
+    - _Requirements: 8.1, 8.2, 8.3_
+
+- [x] 7. Checkpoint - Verify application starts and basic flow works
+  - Ensure the application starts with `uvicorn app.main:app`
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 8. Write unit tests
+  - [x] 8.1 Create `tests/conftest.py` with shared test fixtures
+    - Create fixtures for test client, mock payment/notification clients, sample JWT tokens
+    - Configure Hypothesis profiles (dev: 100 examples, ci: 200 examples)
+    - _Requirements: N/A (testing infrastructure)_
+  - [x] 8.2 Create `tests/unit/test_pricing.py` with pricing service tests
+    - Test correct price calculation for each product/variation combination
+    - Test total calculation with multiple items
+    - Test CatalogError for invalid product/variation
+    - _Requirements: 6.1, 6.2, 6.4_
+  - [x] 8.3 Create `tests/unit/test_order_service.py` with order service tests
+    - Test successful order creation flow (mock payment success)
+    - Test order creation failure on payment failure
+    - Test order retrieval by ID
+    - Test NotFoundError for missing order
+    - Test status advancement through full sequence
+    - Test InvalidTransitionError for terminal status
+    - _Requirements: 3.1, 3.4, 3.5, 4.1, 4.7, 5.1, 5.2, 5.8_
+  - [x] 8.4 Create `tests/unit/test_auth.py` with authentication tests
+    - Test valid token decoding and role extraction
+    - Test rejection of expired tokens
+    - Test rejection of malformed tokens
+    - Test rejection of tokens with invalid signature
+    - Test role enforcement (customer vs manager)
+    - _Requirements: 1.1, 1.2, 1.3, 1.4_
+  - [x] 8.5 Create `tests/unit/test_validation.py` with input validation tests
+    - Test empty items list rejection
+    - Test missing product field rejection
+    - Test missing variation field rejection
+    - Test invalid UUID format rejection
+    - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5_
+
+- [ ] 9. Write property-based tests with Hypothesis
+  - [ ]* 9.1 Create `tests/property/test_auth_properties.py`
+    - **Property 1: Invalid tokens are rejected**
+    - Generate random strings, malformed JWTs, expired tokens, wrong-signature tokens
+    - Assert all return 401 Unauthorized
+    - **Validates: Requirements 1.1**
+  - [ ]* 9.2 Create `tests/property/test_auth_properties.py` - role enforcement
+    - **Property 2: Customers cannot perform manager actions**
+    - Generate valid customer JWTs with various payloads
+    - Assert PATCH /orders/{id}/status returns 403
+    - **Validates: Requirements 1.4, 5.6**
+  - [ ]* 9.3 Create `tests/property/test_pricing_properties.py`
+    - **Property 3: Order price calculation correctness**
+    - Generate arbitrary combinations of valid catalog items
+    - Assert total equals independently computed sum of (base_price + price_change)
+    - **Validates: Requirements 3.1, 6.1, 6.2, 6.4**
+  - [ ]* 9.4 Create `tests/property/test_order_properties.py` - creation
+    - **Property 4: Successful payment creates order in Waiting status**
+    - Generate valid order requests with mocked successful payment
+    - Assert order created with status "waiting" and all required fields present
+    - **Validates: Requirements 3.4, 3.6**
+  - [ ]* 9.5 Create `tests/property/test_order_properties.py` - payment failure
+    - **Property 5: Failed payment prevents order creation**
+    - Generate valid order requests with mocked failed payment
+    - Assert no order persisted and error response returned
+    - **Validates: Requirements 3.5**
+  - [ ]* 9.6 Create `tests/property/test_order_properties.py` - invalid catalog
+    - **Property 6: Invalid catalog references are rejected**
+    - Generate order items with non-existent product/variation names
+    - Assert 400 Bad Request with descriptive error
+    - **Validates: Requirements 3.7**
+  - [ ]* 9.7 Create `tests/property/test_order_properties.py` - round trip
+    - **Property 7: Order retrieval round-trip**
+    - Create orders, retrieve them, verify all data unchanged
+    - Recalculate total from items and verify consistency
+    - **Validates: Requirements 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 6.3**
+  - [ ]* 9.8 Create `tests/property/test_order_properties.py` - not found
+    - **Property 8: Non-existent orders return 404**
+    - Generate random UUIDs not in store
+    - Assert both GET and PATCH return 404
+    - **Validates: Requirements 4.7, 5.7**
+  - [ ]* 9.9 Create `tests/property/test_status_properties.py` - advancement
+    - **Property 9: Status advancement follows strict sequence**
+    - Generate orders in non-terminal states
+    - Assert advancement produces exactly the next status in sequence
+    - **Validates: Requirements 5.1, 5.2**
+  - [ ]* 9.10 Create `tests/property/test_status_properties.py` - terminal
+    - **Property 10: Terminal status rejects advancement**
+    - Generate orders in "delivered" status
+    - Assert advancement returns 400 Bad Request
+    - **Validates: Requirements 5.8**
+  - [ ]* 9.11 Create `tests/property/test_validation_properties.py` - invalid ID
+    - **Property 11: Invalid order ID format is rejected**
+    - Generate strings that are not valid UUIDs
+    - Assert requests to /orders/{id} return 400
+    - **Validates: Requirements 7.4**
+  - [ ]* 9.12 Create `tests/property/test_validation_properties.py` - missing fields
+    - **Property 12: Missing required fields are identified**
+    - Generate order requests with removed required fields
+    - Assert 400 response identifying the missing field
+    - **Validates: Requirements 7.5, 7.2, 7.3**
+  - [ ]* 9.13 Create `tests/property/test_validation_properties.py` - error format
+    - **Property 13: Error responses have consistent structure**
+    - Generate various invalid requests producing 4xx/5xx responses
+    - Assert all error responses contain {"error": non_empty_string}
+    - **Validates: Requirements 8.1**
+
+- [ ] 10. Write integration tests
+  - [ ]* 10.1 Create `tests/integration/test_menu_api.py`
+    - Test GET /menu returns complete catalog with correct structure
+    - Test all 5 products and 13 variations are present
+    - Test response format matches MenuProductResponse schema
+    - Test authentication required (401 without token)
+    - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5_
+  - [ ]* 10.2 Create `tests/integration/test_orders_api.py`
+    - Test full order creation flow with mocked payment success
+    - Test order creation with payment failure
+    - Test order retrieval returns all fields
+    - Test order status advancement through full lifecycle
+    - Test 404 for non-existent order
+    - Test 400 for invalid catalog references
+    - Test 400 for empty items list
+    - _Requirements: 3.1, 3.4, 3.5, 3.6, 3.7, 4.1, 4.7, 5.1, 5.2, 5.8, 7.1_
+  - [ ]* 10.3 Create `tests/integration/test_auth_api.py`
+    - Test 401 for missing token on all protected endpoints
+    - Test 401 for invalid token
+    - Test 403 for customer accessing PATCH /orders/{id}/status
+    - Test manager can access all endpoints
+    - _Requirements: 1.1, 1.4, 1.5, 5.6_
+
+- [x] 11. Checkpoint - Run full test suite
+  - Run `pytest --tb=short` and ensure all tests pass
+  - Run `pytest --cov=app --cov-report=term-missing` to verify coverage
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 12. Create README and documentation
+  - [x] 12.1 Create `README.md` with comprehensive project documentation
+    - Project overview and architecture description
+    - Setup instructions (Python version, virtual environment, install dependencies)
+    - How to run the application (`uvicorn app.main:app --reload`)
+    - How to run tests (`pytest`, `pytest --cov`)
+    - API endpoint documentation with example requests/responses
+    - Technical decisions and trade-offs explanation
+    - Project structure overview
+    - _Requirements: N/A (documentation)_
+
+- [x] 13. Final checkpoint - Ensure everything is complete
+  - Verify application starts cleanly
+  - Ensure all tests pass, ask the user if questions arise.
+  - Verify README is accurate and complete
+
+## Notes
+
+- Tasks marked with `*` are optional and can be skipped for faster MVP
+- Each task references specific requirements for traceability
+- Checkpoints ensure incremental validation
+- Property tests validate universal correctness properties from the design document
+- Unit tests validate specific examples and edge cases
+- The implementation uses Python with FastAPI as specified in the design document
+- All price calculations use Decimal internally, serialized to float in responses
+- External services (payment, notification) are mocked in all tests

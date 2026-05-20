@@ -1,0 +1,273 @@
+.container {
+  padding: 1.5rem;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.title {
+  margin: 0 0 1.5rem;
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: #333;
+}
+
+.emptyMessage {
+  text-align: center;
+  color: #666;
+  font-size: 0.875rem;
+  padding: 2rem 0;
+}
+
+.ordersList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.orderCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  cursor: pointer;
+  transition: box-shadow 0.2s, transform 0.1s;
+  border: 1px solid transparent;
+}
+
+.orderCard:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  transform: translateY(-1px);
+}
+
+.orderCard:focus-visible {
+  outline: 2px solid #6f4e37;
+  outline-offset: 2px;
+}
+
+.orderCardActive {
+  border-color: #6f4e37;
+}
+
+.orderInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.orderId {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #333;
+}
+
+.orderDate {
+  font-size: 0.8125rem;
+  color: #666;
+}
+
+.orderMeta {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.orderPrice {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #333;
+}
+
+/* Status badge styles */
+.statusBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.statusDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.statusWaiting {
+  background: #fef9e7;
+  color: #9a7b2c;
+}
+
+.statusWaiting .statusDot {
+  background: #f1c40f;
+}
+
+.statusPreparation {
+  background: #eaf2fb;
+  color: #2471a3;
+}
+
+.statusPreparation .statusDot {
+  background: #3498db;
+}
+
+.statusReady {
+  background: #eafaf1;
+  color: #1e8449;
+}
+
+.statusReady .statusDot {
+  background: #27ae60;
+}
+
+.statusDelivered {
+  background: #f4f4f4;
+  color: #666;
+}
+
+.statusDelivered .statusDot {
+  background: #999;
+}
+
+/* Order detail section */
+.detailSection {
+  margin-top: 1.5rem;
+  padding: 1.25rem;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.detailHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid #eee;
+}
+
+.detailTitle {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #333;
+  margin: 0;
+}
+
+.closeButton {
+  padding: 0.375rem 0.75rem;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  background: #fff;
+  color: #666;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.closeButton:hover {
+  background: #f5f5f5;
+  border-color: #ccc;
+}
+
+.detailItems {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.detailItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #f5f5f5;
+}
+
+.detailItem:last-child {
+  border-bottom: none;
+}
+
+.detailItemName {
+  font-size: 0.875rem;
+  color: #333;
+}
+
+.detailItemVariation {
+  font-size: 0.8125rem;
+  color: #666;
+  margin-left: 0.5rem;
+}
+
+.detailItemPrice {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #333;
+}
+
+.detailFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #eee;
+}
+
+.detailTotal {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #333;
+}
+
+.errorMessage {
+  text-align: center;
+  color: #c0392b;
+  font-size: 0.875rem;
+  padding: 1rem 0;
+}
+
+.notFoundMessage {
+  text-align: center;
+  color: #666;
+  font-size: 0.875rem;
+  padding: 1.5rem 0;
+  background: #fafafa;
+  border-radius: 8px;
+  margin-top: 1rem;
+}
+
+@media (max-width: 640px) {
+  .container {
+    padding: 1rem;
+  }
+
+  .orderCard {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  .orderMeta {
+    align-self: flex-end;
+  }
+
+  .detailHeader {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+
+  .detailItem {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+  }
+}

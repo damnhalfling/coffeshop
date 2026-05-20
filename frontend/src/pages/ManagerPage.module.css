@@ -1,0 +1,174 @@
+.container {
+  padding: 1.5rem;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.title {
+  margin: 0 0 1.5rem;
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: #333;
+}
+
+.emptyMessage {
+  text-align: center;
+  color: #666;
+  font-size: 0.875rem;
+  padding: 2rem 0;
+}
+
+.ordersList {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.orderCard {
+  padding: 1.25rem;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.orderHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.orderInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.orderId {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #333;
+}
+
+.orderDate {
+  font-size: 0.8125rem;
+  color: #666;
+}
+
+.orderPrice {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #333;
+}
+
+/* Status progression indicator */
+.statusProgression {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  margin-bottom: 1rem;
+}
+
+.statusStep {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #999;
+  background: #f5f5f5;
+  text-transform: capitalize;
+  transition: background 0.2s, color 0.2s;
+}
+
+.statusStepActive {
+  color: #fff;
+  font-weight: 600;
+}
+
+.statusStepCompleted {
+  color: #1e8449;
+  background: #eafaf1;
+}
+
+.statusStepWaiting.statusStepActive {
+  background: #f1c40f;
+  color: #333;
+}
+
+.statusStepPreparation.statusStepActive {
+  background: #3498db;
+  color: #fff;
+}
+
+.statusStepReady.statusStepActive {
+  background: #27ae60;
+  color: #fff;
+}
+
+.statusStepDelivered.statusStepActive {
+  background: #666;
+  color: #fff;
+}
+
+.statusArrow {
+  font-size: 0.75rem;
+  color: #ccc;
+  margin: 0 0.25rem;
+}
+
+/* Advance button */
+.orderActions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.advanceButton {
+  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: 6px;
+  background: #6f4e37;
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, opacity 0.2s;
+}
+
+.advanceButton:hover {
+  background: #5a3e2b;
+}
+
+.advanceButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.advanceButton:focus-visible {
+  outline: 2px solid #6f4e37;
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .container {
+    padding: 1rem;
+  }
+
+  .orderHeader {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+
+  .statusProgression {
+    flex-wrap: wrap;
+    gap: 0.25rem;
+  }
+
+  .statusStep {
+    font-size: 0.6875rem;
+    padding: 0.25rem 0.5rem;
+  }
+}
